@@ -1,0 +1,55 @@
+#!/bin/sh
+set -e
+
+cd /var/www/html
+
+cat > config.php <<'PHP'
+<?php
+$protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
+    || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)) ? 'https://' : 'http://';
+$host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
+$baseDir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+define('APP_URL', $protocol . $host . $baseDir);
+
+$_app_stage = 'Live';
+
+$db_host = getenv('MYSQLHOST') ?: getenv('DB_HOST') ?: '127.0.0.1';
+$db_port = getenv('MYSQLPORT') ?: getenv('DB_PORT') ?: '3306';
+$db_user = getenv('MYSQLUSER') ?: getenv('DB_USER') ?: 'root';
+$db_pass = getenv('MYSQLPASSWORD') ?: getenv('DB_PASSWORD') ?: '';
+$db_name = getenv('MYSQLDATABASE') ?: getenv('DB_NAME') ?: 'phpnuxbill';
+
+error_reporting(E_ERROR);
+ini_set('display_errors', 0);
+ini_set('display_startup_errors', 0);
+PHP
+
+if [ -d pages_template ] && [ ! -d pages ]; then
+    cp -a pages_template pages
+fi
+
+if [ -n "$MYSQLHOST" ] || [ -n "$DB_HOST" ]; then
+    db_host="${MYSQLHOST:-$DB_HOST}"
+    db_port="${MYSQLPORT:-${DB_PORT:-3306}}"
+    db_user="${MYSQLUSER:-${DB_USER:-root}}"
+    db_pass="${MYSQLPASSWORD:-${DB_PASSWORD:-}}"
+    db_name="${MYSQLDATABASE:-${DB_NAME:-phpnuxbill}}"
+
+    for i in $(seq 1 30); do
+        if MYSQL_PWD="$db_pass" mysqladmin ping -h"$db_host" -P"$db_port" -u"$db_user" --silent >/dev/null 2>&1; then
+            break
+        fi
+        sleep 2
+    done
+
+    table_exists=$(MYSQL_PWD="$db_pass" mysql -N -h"$db_host" -P"$db_port" -u"$db_user" -D"$db_name" \
+        -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$db_name' AND table_name='tbl_appconfig';" 2>/dev/null || true)
+
+    if [ "$table_exists" = "0" ] || [ -z "$table_exists" ]; then
+        MYSQL_PWD="$db_pass" mysql -h"$db_host" -P"$db_port" -u"$db_user" -D"$db_name" < install/phpnuxbill.sql
+    fi
+fi
+
+chown -R www-data:www-data /var/www/html
+
+exec "$@"
