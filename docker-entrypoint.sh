@@ -67,10 +67,29 @@ if ($mysqli->connect_errno) {
     throw new RuntimeException("database connection failed");
 }
 $mysqli->begin_transaction();
-$mysqli->query(
-    "INSERT INTO tbl_appconfig (setting, value) VALUES (\"CompanyName\", \"VINCENTRAD\")
-     ON DUPLICATE KEY UPDATE value = VALUES(value)"
-);
+$setting = "CompanyName";
+$brand = "VINCENTRAD";
+$find = $mysqli->prepare("SELECT id FROM tbl_appconfig WHERE setting=?");
+$find->bind_param("s", $setting);
+$find->execute();
+$find->store_result();
+if ($find->num_rows > 0) {
+    $find->bind_result($appConfigId);
+    $find->fetch();
+    $find->close();
+    $update = $mysqli->prepare("UPDATE tbl_appconfig SET value=? WHERE setting=?");
+    $update->bind_param("ss", $brand, $setting);
+    $update->execute();
+    $update->close();
+} else {
+    $find->close();
+    $result = $mysqli->query("SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM tbl_appconfig");
+    $nextId = (int) $result->fetch_assoc()["next_id"];
+    $insert = $mysqli->prepare("INSERT INTO tbl_appconfig (id, setting, value) VALUES (?, ?, ?)");
+    $insert->bind_param("iss", $nextId, $setting, $brand);
+    $insert->execute();
+    $insert->close();
+}
 $stmt = $mysqli->prepare(
     "UPDATE tbl_users SET username=?, password=?, status=\"Active\"
      WHERE id=1 AND user_type=\"SuperAdmin\""
