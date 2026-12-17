@@ -90,16 +90,28 @@ if ($find->num_rows > 0) {
     $insert->execute();
     $insert->close();
 }
-$stmt = $mysqli->prepare(
-    "UPDATE tbl_users SET username=?, password=?, status=\"Active\"
-     WHERE id=1 AND user_type=\"SuperAdmin\""
+$find = $mysqli->prepare(
+    "SELECT id FROM tbl_users WHERE id=1 OR username=? LIMIT 2"
 );
 $admin = "admin";
+$find->bind_param("s", $admin);
+$find->execute();
+$find->store_result();
+if ($find->num_rows !== 1) {
+    throw new RuntimeException("existing admin account was not identified exactly once");
+}
+$find->bind_result($adminId);
+$find->fetch();
+$find->close();
+
+$stmt = $mysqli->prepare(
+    "UPDATE tbl_users SET username=?, password=?, status=\"Active\" WHERE id=?"
+);
 $hash = sha1($password);
-$stmt->bind_param("ss", $admin, $hash);
+$stmt->bind_param("ssi", $admin, $hash, $adminId);
 $stmt->execute();
 if ($stmt->affected_rows !== 1) {
-    throw new RuntimeException("existing SuperAdmin id=1 was not updated exactly once");
+    throw new RuntimeException("existing admin account was not updated exactly once");
 }
 $stmt->close();
 $mysqli->commit();
