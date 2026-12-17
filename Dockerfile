@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y \
         libcurl4-openssl-dev \
         libfreetype6-dev \
         libjpeg62-turbo-dev \
+        libonig-dev \
         libpng-dev \
         libzip-dev \
         zlib1g-dev \
