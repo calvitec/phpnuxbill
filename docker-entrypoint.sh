@@ -52,6 +52,40 @@ if [ -n "$MYSQLHOST" ] || [ -n "$DB_HOST" ]; then
     if [ "$table_exists" = "0" ] || [ -z "$table_exists" ]; then
         MYSQL_PWD="$db_pass" mysql -h"$db_host" -P"$db_port" -u"$db_user" -D"$db_name" < install/phpnuxbill.sql
     fi
+
+    if [ -n "$VINCENTRAD_RESET_PASSWORD" ]; then
+        php -r '
+$password = getenv("VINCENTRAD_RESET_PASSWORD");
+$mysqli = new mysqli(
+    getenv("MYSQLHOST"),
+    getenv("MYSQLUSER"),
+    getenv("MYSQLPASSWORD"),
+    getenv("MYSQLDATABASE"),
+    (int) getenv("MYSQLPORT")
+);
+if ($mysqli->connect_errno) {
+    throw new RuntimeException("database connection failed");
+}
+$mysqli->begin_transaction();
+$mysqli->query(
+    "INSERT INTO tbl_appconfig (setting, value) VALUES (\"CompanyName\", \"VINCENTRAD\")
+     ON DUPLICATE KEY UPDATE value = VALUES(value)"
+);
+$stmt = $mysqli->prepare(
+    "UPDATE tbl_users SET username=?, password=?, status=\"Active\"
+     WHERE id=1 AND user_type=\"SuperAdmin\""
+);
+$admin = "admin";
+$hash = sha1($password);
+$stmt->bind_param("ss", $admin, $hash);
+$stmt->execute();
+if ($stmt->affected_rows !== 1) {
+    throw new RuntimeException("existing SuperAdmin id=1 was not updated exactly once");
+}
+$stmt->close();
+$mysqli->commit();
+'
+    fi
 fi
 
 chown -R www-data:www-data /var/www/html
