@@ -25,3 +25,5 @@ RUN chmod -R 755 /var/www/html
 
 # Set working directory
 WORKDIR /var/www/html
+# Railway: runtime config reads MYSQL* env vars
+RUN cp /var/www/html/config.docker.php /var/www/html/config.php
