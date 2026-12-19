@@ -11,7 +11,7 @@ $plans = ORM::for_table('tbl_plans')
     ->where('type', 'Hotspot')
     ->where('enabled', 1)
     ->where('prepaid', 'yes')
-    ->order_by_asc('price')
+    ->order_by_expr('CAST(price AS UNSIGNED) ASC')
     ->find_many();
 
 $bws = [];
