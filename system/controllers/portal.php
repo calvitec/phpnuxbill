@@ -14,12 +14,17 @@ $plans = ORM::for_table('tbl_plans')
     ->order_by_asc('price')
     ->find_many();
 
+$bws = [];
+foreach (ORM::for_table('tbl_bandwidth')->find_many() as $b) {
+    $bws[$b['id']] = $b;
+}
+
 $items = [];
 foreach ($plans as $p) {
-    if ($p['typebp'] == 'Limited' && $p['limit_type'] != 'Data_Limit' && $p['time_limit'] > 0) {
-        $duration = $p['time_limit'] . ' ' . ($p['time_unit'] == 'Hrs' ? Lang::T('Hrs') : Lang::T('Mins'));
-    } else {
-        $duration = $p['validity'] . ' ' . Lang::T($p['validity_unit']);
+    $speed = '';
+    if (isset($bws[$p['id_bw']])) {
+        $bw = $bws[$p['id_bw']];
+        $speed = $bw['rate_down'] . ' ' . $bw['rate_down_unit'];
     }
     $data = '';
     if ($p['typebp'] == 'Limited' && $p['limit_type'] != 'Time_Limit' && $p['data_limit'] > 0) {
@@ -28,11 +33,13 @@ foreach ($plans as $p) {
     $items[] = [
         'id' => $p['id'],
         'name' => $p['name_plan'],
-        'price' => Lang::moneyFormat($p['price']),
-        'duration' => $duration,
+        'price' => number_format((float) $p['price'], 0, $config['dec_point'], $config['thousands_sep']),
+        'speed' => $speed,
         'data' => $data,
     ];
 }
+$ui->assign('currency', $config['currency_code']);
+$ui->assign('popular', count($items) >= 3 ? (int) floor(count($items) / 2) : -1);
 
 $ui->assign('_title', Lang::T('WiFi Packages'));
 $ui->assign('items', $items);
