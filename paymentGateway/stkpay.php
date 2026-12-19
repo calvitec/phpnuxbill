@@ -46,7 +46,7 @@ function stkpay_show_config()
     $ui->assign('env', stkpay_env('MPESA_ENV', 'production'));
     $ui->assign('ready', stkpay_env('MPESA_CONSUMER_KEY') != '' && stkpay_env('MPESA_CONSUMER_SECRET') != '' && stkpay_env('MPESA_PASSKEY') != '');
     $ui->assign('callback', stkpay_callback_url());
-    $ui->display('pg:stkpay.tpl');
+    $ui->display('file:[pg]stkpay.tpl');
 }
 
 function stkpay_save_config()
