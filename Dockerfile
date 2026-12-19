@@ -2,7 +2,8 @@
 FROM php:7.4-apache
 EXPOSE 80
 # Install necessary PHP extensions
-RUN apt-get update && apt-get install -y \
+RUN sed -i -e 's|deb.debian.org/debian-security|archive.debian.org/debian-security|g' -e 's|deb.debian.org/debian|archive.debian.org/debian|g' -e '/-updates/d' /etc/apt/sources.list \
+    && apt-get -o Acquire::Check-Valid-Until=false update && apt-get install -y \
     libfreetype6-dev \
     libjpeg62-turbo-dev \
     libpng-dev \
