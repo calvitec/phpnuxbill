@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Upload to the router: Files > hotspot/login.html (replace the default). -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi Login</title>
+$(if http-status == 302)<meta http-equiv="refresh" content="0; url=$(link-redirect)">$(endif)
+</head>
+<body>
+<p>Loading WiFi packages...</p>
+<form name="redirect" action="https://phpnuxbill-production-97c00070.up.railway.app/index.php" method="get">
+    <input type="hidden" name="_route" value="portal">
+    <input type="hidden" name="nux-mac" value="$(mac)">
+    <input type="hidden" name="nux-ip" value="$(ip)">
+    <input type="hidden" name="nux-hostname" value="$(identity)">
+    <input type="hidden" name="nux-key" value="$(chap-id)$(chap-challenge)">
+</form>
+<script>document.redirect.submit();</script>
+</body>
+</html>
