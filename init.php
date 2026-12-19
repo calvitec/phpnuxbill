@@ -112,6 +112,15 @@ foreach (glob(File::pathFixer($PLUGIN_PATH . DIRECTORY_SEPARATOR . '*.php')) as 
     }
 }
 
+// TEMPORARY: one-time admin password reset, remove after use
+if (getenv('ADMIN_RESET_PASSWORD')) {
+    $__adm = ORM::for_table('tbl_users')->where('username', 'admin')->find_one();
+    if ($__adm) {
+        $__adm->password = Password::_crypt(getenv('ADMIN_RESET_PASSWORD'));
+        $__adm->save();
+    }
+}
+
 $result = ORM::for_table('tbl_appconfig')->find_many();
 foreach ($result as $value) {
     $config[$value['setting']] = $value['value'];
